@@ -12,6 +12,8 @@ tag — effectively the whole feature-development arc of this project to date.
 
 ## [Unreleased]
 
+## [1.0.4] - 2026-12-07
+
 ### Fixed
 
 - Removing items with `Panel3D.removeItem()` or `clearItems()` now releases
@@ -144,7 +146,8 @@ tag — effectively the whole feature-development arc of this project to date.
   lon/lat-to-xyz sphere mapping, and `KineticsModel`'s entropy/
   temperature-scaling behavior.
 
-[Unreleased]: https://github.com/heddle/mdi-3D/compare/v1.0.3...develop
+[Unreleased]: https://github.com/heddle/mdi-3D/compare/v1.0.4...develop
+[1.0.4]: https://github.com/heddle/mdi-3D/compare/v1.0.3...v1.0.4
 [1.0.3]: https://github.com/heddle/mdi-3D/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/heddle/mdi-3D/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/heddle/mdi-3D/compare/v1.0.0c...v1.0.1
