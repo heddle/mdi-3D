@@ -1,13 +1,12 @@
 package edu.cnu.mdi.mdi3D.adapter3D;
 
+import java.awt.Component;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
 import java.awt.event.MouseMotionListener;
 import java.awt.event.MouseWheelEvent;
 import java.awt.event.MouseWheelListener;
 
-import com.jogamp.opengl.GLAutoDrawable;
-import com.jogamp.opengl.awt.GLJPanel;
 
 import edu.cnu.mdi.mdi3D.panel.Panel3D;
 import edu.cnu.mdi.mdi3D.panel.Vector3f;
@@ -47,17 +46,19 @@ public class MouseAdapter3D implements MouseListener, MouseMotionListener, Mouse
 
 		final int x = e.getX();
 		final int y = e.getY();
+		// Mouse coordinates are in logical (Swing) pixels, so normalize by the
+		// component's logical size. getSurfaceWidth/Height would be device
+		// pixels, which on a HiDPI (e.g. Retina) display are twice as large and
+		// would shift the arcball's center toward the upper-left quadrant.
 		int width = 0, height = 0;
-
 		Object source = e.getSource();
-		if (source instanceof GLJPanel) {
-			GLJPanel window = (GLJPanel) source;
-			width = window.getSurfaceWidth();
-			height = window.getSurfaceHeight();
-		} else if (source instanceof GLAutoDrawable) {
-			GLAutoDrawable glad = (GLAutoDrawable) source;
-			width = glad.getSurfaceWidth();
-			height = glad.getSurfaceHeight();
+		if (source instanceof Component) {
+			Component c = (Component) source;
+			width = c.getWidth();
+			height = c.getHeight();
+		}
+		if (width <= 0 || height <= 0) {
+			return;
 		}
 
 		// Normalize mouse coordinates to [-1, 1]

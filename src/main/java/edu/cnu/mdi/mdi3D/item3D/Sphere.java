@@ -120,13 +120,30 @@ public class Sphere extends Item3D {
 
 	@Override
 	public void draw(GLAutoDrawable drawable) {
-		if (_lighted) {
-			Support3D.solidShadedSphere(drawable, _x, _y, _z, _radius, _slices, _stacks, getFillColor(), true);
-		} else {
-			Support3D.solidSphere(drawable, _x, _y, _z, _radius, _slices, _stacks, getFillColor());
+		boolean grid = (_theta != null || _phi != null);
+		GL2 gl = drawable.getGL().getGL2();
+
+		// With gridlines, push the filled surface slightly back in depth.
+		// Polygon offset only affects filled polygons, so it must be applied
+		// to the sphere itself; applying it while drawing the lines (as an
+		// earlier version did) has no effect at all.
+		if (grid) {
+			gl.glEnable(GL.GL_POLYGON_OFFSET_FILL);
+			gl.glPolygonOffset(1.0f, 1.0f);
+		}
+		try {
+			if (_lighted) {
+				Support3D.solidShadedSphere(drawable, _x, _y, _z, _radius, _slices, _stacks, getFillColor(), true);
+			} else {
+				Support3D.solidSphere(drawable, _x, _y, _z, _radius, _slices, _stacks, getFillColor());
+			}
+		} finally {
+			if (grid) {
+				gl.glDisable(GL.GL_POLYGON_OFFSET_FILL);
+			}
 		}
 
-		if (_theta != null || _phi != null) {
+		if (grid) {
 			drawGridlines(drawable);
 		}
 	}
@@ -141,33 +158,40 @@ public class Sphere extends Item3D {
 		// Enable depth testing to hide hidden parts of gridlines
 		gl.glEnable(GL.GL_DEPTH_TEST);
 
-		// Apply polygon offset to avoid z-fighting
-		gl.glEnable(GL.GL_POLYGON_OFFSET_FILL);
-		gl.glPolygonOffset(-1.0f, -1.0f);
-
 		if (_theta != null) {
 			drawThetaLines(drawable);
 		}
 		if (_phi != null) {
 			drawPhiLines(drawable);
 		}
+	}
 
-		// Disable polygon offset
-		gl.glDisable(GL.GL_POLYGON_OFFSET_FILL);
+	/**
+	 * Radius at which to draw a gridline sampled every {@code step} radians.
+	 * <p>
+	 * A straight segment between two points on the sphere dips inside it, by
+	 * up to {@code r (1 - cos(step / 2))} at its midpoint, and would be partly
+	 * hidden by the surface. Drawing the samples at {@code r / cos(step / 2)}
+	 * keeps every segment on or just above the surface.
+	 * </p>
+	 */
+	private float liftedRadius(double step) {
+		return (float) (_radius / Math.cos(0.5 * step));
 	}
 
 	/**
 	 * Draws meridian (longitude) lines at the given azimuthal angles (phi).
 	 */
 	private void drawPhiLines(GLAutoDrawable drawable) {
+		final float r = liftedRadius(Math.PI / _slices);
 		for (float phi : _phi) {
 			float[] coords = new float[(_slices + 1) * 3];
 
 			for (int i = 0; i <= _slices; i++) {
 				float theta = (float) (Math.PI * i / _slices);
-				float x = _x + _radius * (float) (Math.sin(theta) * Math.cos(phi));
-				float y = _y + _radius * (float) (Math.sin(theta) * Math.sin(phi));
-				float z = _z + _radius * (float) Math.cos(theta);
+				float x = _x + r * (float) (Math.sin(theta) * Math.cos(phi));
+				float y = _y + r * (float) (Math.sin(theta) * Math.sin(phi));
+				float z = _z + r * (float) Math.cos(theta);
 
 				coords[3 * i] = x;
 				coords[3 * i + 1] = y;
@@ -182,6 +206,7 @@ public class Sphere extends Item3D {
 	 * Draws parallel (latitude) lines at the given polar angles (theta).
 	 */
 	private void drawThetaLines(GLAutoDrawable drawable) {
+		final float r = liftedRadius(2.0 * Math.PI / _stacks);
 		for (float theta : _theta) {
 
 			// We want (_stacks + 1) samples around the circle, plus 1 extra to close the
@@ -192,9 +217,9 @@ public class Sphere extends Item3D {
 			for (int i = 0; i < n; i++) {
 				float phi = (float) (-Math.PI + 2.0 * Math.PI * i / _stacks);
 
-				float x = _x + _radius * (float) (Math.sin(theta) * Math.cos(phi));
-				float y = _y + _radius * (float) (Math.sin(theta) * Math.sin(phi));
-				float z = _z + _radius * (float) (Math.cos(theta));
+				float x = _x + r * (float) (Math.sin(theta) * Math.cos(phi));
+				float y = _y + r * (float) (Math.sin(theta) * Math.sin(phi));
+				float z = _z + r * (float) (Math.cos(theta));
 
 				coords[3 * i] = x;
 				coords[3 * i + 1] = y;

@@ -28,6 +28,19 @@ tag — effectively the whole feature-development arc of this project to date.
   than two ticks.
 - `AizawaModel` publishes each step as one immutable `AizawaSnapshot`, so the
   trail and the head marker always come from the same step.
+- Arcball rotation normalizes the mouse by the panel's logical size, so on
+  HiDPI (Retina) displays the rotation center is the panel's center.
+- `ScatterPlot3D.clear()` called off the EDT can no longer wipe out points
+  added right after it; delayed repaints use one Swing timer instead of a new
+  thread each time.
+- Box outlines: the lit cube now draws all 12 edges (it was missing the four
+  vertical ones), and the unlit cube honors its `lineWidth`.
+- `Panel3D`: the transparency sort applies rotation before scale, as the
+  render does; an item that throws while drawing can no longer leave depth
+  writes off; removed an invalid `glEnable(GL_COLOR)` and dead queries.
+- `Sphere` gridlines are no longer mostly hidden by the surface: the fill is
+  pushed back with polygon offset and the lines are lifted just enough that
+  their straight segments stay above it (most visible on the globe demo).
 
 ### Changed
 
@@ -36,6 +49,8 @@ tag — effectively the whole feature-development arc of this project to date.
 
 ### Documentation
 
+- `Panel3D.reinitGLContext()` and `refreshQueued()` Javadoc now say what they
+  do (a repaint, and nothing); `Line3D.lineItemTest` is deprecated.
 - README and the kinetics demo's info text now describe the model as it is:
   an ideal gas of non-interacting particles bouncing off the walls, publishing
   an immutable snapshot copy each step. README Maven coordinates updated to

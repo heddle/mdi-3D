@@ -11,8 +11,6 @@ import javax.swing.SwingConstants;
 import com.jogamp.opengl.GL;
 import com.jogamp.opengl.GL2;
 import com.jogamp.opengl.GL2ES1;
-import com.jogamp.opengl.GL2ES3;
-import com.jogamp.opengl.GL2GL3;
 import com.jogamp.opengl.GL3;
 import com.jogamp.opengl.GLAutoDrawable;
 import com.jogamp.opengl.GLCapabilities;
@@ -613,34 +611,42 @@ public class Panel3D extends JPanel implements GLEventListener {
 		}
 
 		gl.glPushMatrix();
-		beforeDraw(drawable);
+		try {
+			beforeDraw(drawable);
 
-		// PASS 1: OPAQUE
-		gl.glEnable(GL.GL_DEPTH_TEST);
-		gl.glDepthFunc(GL.GL_LEQUAL);
-		gl.glDepthMask(true);
-		gl.glDisable(GL.GL_BLEND);
-		for (Item3D item : opaque) {
-			item.drawItem(drawable);
+			// PASS 1: OPAQUE
+			gl.glEnable(GL.GL_DEPTH_TEST);
+			gl.glDepthFunc(GL.GL_LEQUAL);
+			gl.glDepthMask(true);
+			gl.glDisable(GL.GL_BLEND);
+			for (Item3D item : opaque) {
+				item.drawItem(drawable);
+			}
+
+			// PASS 2: TRANSPARENT
+			gl.glEnable(GL.GL_DEPTH_TEST);
+			gl.glDepthFunc(GL.GL_LEQUAL);
+			gl.glDepthMask(false);
+			gl.glEnable(GL.GL_BLEND);
+			// Sort transparent items back-to-front to improve blending correctness
+			sortTransparentBackToFront(transparent);
+
+			for (Item3D item : transparent) {
+				item.drawItem(drawable);
+			}
+		} finally {
+			// Restore the default state even if an item threw, so one bad item
+			// cannot leave depth writes off (or blending on) for every later
+			// frame, and the matrix stack stays balanced.
+			gl.glDepthMask(true);
+			gl.glDisable(GL.GL_BLEND);
 		}
 
-		// PASS 2: TRANSPARENT
-		gl.glEnable(GL.GL_DEPTH_TEST);
-		gl.glDepthFunc(GL.GL_LEQUAL);
-		gl.glDepthMask(false);
-		gl.glEnable(GL.GL_BLEND);
-		// Sort transparent items back-to-front to improve blending correctness
-		sortTransparentBackToFront(transparent);
-
-		for (Item3D item : transparent) {
-			item.drawItem(drawable);
+		try {
+			afterDraw(drawable);
+		} finally {
+			gl.glPopMatrix();
 		}
-
-		gl.glDepthMask(true);
-		gl.glDisable(GL.GL_BLEND);
-
-		afterDraw(drawable);
-		gl.glPopMatrix();
 
 		if (_skipLastStage) {
 			return;
@@ -697,10 +703,6 @@ public class Panel3D extends JPanel implements GLEventListener {
 		_versionStr = gl.glGetString(GL.GL_VERSION);
 		_rendererStr = gl.glGetString(GL.GL_RENDERER);
 
-		float values[] = new float[2];
-		gl.glGetFloatv(GL2GL3.GL_LINE_WIDTH_GRANULARITY, values, 0);
-		gl.glGetFloatv(GL2GL3.GL_LINE_WIDTH_RANGE, values, 0);
-
 		gl.glClearColor(_bgRed, _bgGreen, _bgBlue, 1f);
 		gl.glClearDepth(1.0f);
 		gl.glEnable(GL.GL_DEPTH_TEST);
@@ -711,7 +713,6 @@ public class Panel3D extends JPanel implements GLEventListener {
 
 		gl.glBlendFunc(GL.GL_SRC_ALPHA, GL.GL_ONE_MINUS_SRC_ALPHA);
 		gl.glEnable(GL.GL_BLEND);
-		gl.glEnable(GL2ES3.GL_COLOR);
 		gl.glHint(GL2ES1.GL_POINT_SMOOTH_HINT, GL.GL_DONT_CARE);
 		gl.glHint(GL.GL_LINE_SMOOTH_HINT, GL.GL_DONT_CARE);
 
@@ -816,12 +817,13 @@ public class Panel3D extends JPanel implements GLEventListener {
 	}
 
 	/**
-	 * Placeholder for queued refresh support.
+	 * Placeholder for queued refresh support; intentionally does nothing.
 	 *
 	 * <p>
-	 * The current implementation is intentionally empty. It is retained for API
-	 * compatibility with code that may distinguish queued refreshes from immediate
-	 * or soft refreshes.
+	 * It is retained only for API compatibility with code that may distinguish
+	 * queued refreshes from immediate or soft refreshes. To request a redraw,
+	 * call {@link #softRefresh()} (asynchronous) or {@link #refresh()}
+	 * (immediate).
 	 * </p>
 	 */
 	public void refreshQueued() {
@@ -851,9 +853,15 @@ public class Panel3D extends JPanel implements GLEventListener {
 	}
 
 	/**
-	 * Force JOGL to tear down and rebuild the GL context on next paint. Call this
-	 * once after a lazy view has been made visible with a real native peer, to
-	 * ensure the FBO is created against the correct surface.
+	 * Request a repaint after a lazily created view has become visible.
+	 *
+	 * <p>
+	 * Despite its name, this does not destroy or recreate the GL context: it
+	 * schedules an ordinary repaint, exactly like {@link #softRefresh()}. That
+	 * is enough because {@link GLJPanel} creates (or recreates) its context and
+	 * framebuffer itself when it is first painted at a real size. The method
+	 * is kept for API compatibility.
+	 * </p>
 	 */
 	public void reinitGLContext() {
 		if (gljpanel != null) {
@@ -1284,8 +1292,8 @@ public class Panel3D extends JPanel implements GLEventListener {
 	 * Compute an approximate view-space z value for an item.
 	 *
 	 * <p>
-	 * The computation uses the item's sort point and a simplified view transform:
-	 * {@code v = R * (S * p) + T}. The result is suitable for sorting transparent
+	 * The computation uses the item's sort point and the panel's view transform:
+	 * {@code v = S * (R * p) + T}. The result is suitable for sorting transparent
 	 * items but is not intended as a general picking or projection calculation.
 	 * </p>
 	 *
@@ -1302,18 +1310,15 @@ public class Panel3D extends JPanel implements GLEventListener {
 	private float viewZ(Item3D item, float[] R, float sx, float sy, float sz, float tx, float ty, float tz) {
 		float[] p = item.getSortPoint();
 
-// Scale first (GL_MODELVIEW applies: Translate, then Scale, then Rotate)
-		float x = p[0] * sx;
-		float y = p[1] * sy;
-		float z = p[2] * sz;
+		// display() builds the model-view matrix as M = T * S * R
+		// (glTranslatef, then glScalef, then glMultMatrixf(R)), so a point is
+		// rotated first, then scaled, then translated: v = T(S(R p)).
 
-// Apply the Z row of the column-major rotation matrix: R[2], R[6], R[10]
-		float zr = R[2] * x + R[6] * y + R[10] * z;
+		// Rotate: the z row of the column-major rotation matrix is R[2], R[6], R[10].
+		float zr = R[2] * p[0] + R[6] * p[1] + R[10] * p[2];
 
-// Then translate
-		zr += tz;
-
-		return zr;
+		// Scale (only the z component matters for sorting), then translate.
+		return sz * zr + tz;
 	}
 	
 	/**

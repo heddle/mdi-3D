@@ -146,7 +146,11 @@ public class Line3D extends Item3D {
 	 *
 	 * @param p3D the panel
 	 * @param n   the number to add
+	 *
+	 * @deprecated test scaffolding, not part of the drawing API; it will be
+	 *             removed in a future release.
 	 */
+	@Deprecated
 	public static void lineItemTest(Panel3D p3D, int n) {
 		for (int i = 0; i < n; i++) {
 			float x1 = 1f - 2 * (float) Math.random();

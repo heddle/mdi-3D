@@ -8,6 +8,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 
 import com.jogamp.opengl.GL;
 import com.jogamp.opengl.GL2;
@@ -136,7 +137,7 @@ public class ScatterPlot3D extends Item3D {
     // Point data — guarded by _pointsLock
     // -----------------------------------------------------------------------
 
-    /** Read-write lock protecting _pendingPoints. */
+    /** Read-write lock protecting _pendingPoints and _clearRequested. */
     private final ReentrantReadWriteLock _pointsLock = new ReentrantReadWriteLock();
 
     /**
@@ -151,6 +152,14 @@ public class ScatterPlot3D extends Item3D {
      */
     private final List<ScatterPoint> _committedPoints = new ArrayList<>();
 
+    /**
+     * Set by {@link #clear} (under the write lock) to tell the EDT that the
+     * committed points must be discarded. The EDT acts on it, still under the
+     * lock, before committing any newer pending points, so points added after
+     * a clear can never be wiped out by that clear.
+     */
+    private boolean _clearRequested;
+
     // -----------------------------------------------------------------------
     // Repaint coalescing
     // -----------------------------------------------------------------------
@@ -163,6 +172,9 @@ public class ScatterPlot3D extends Item3D {
 
     /** Wall-clock time of the last scheduled repaint. */
     private volatile long _lastRepaintScheduledMs = 0L;
+
+    /** Fires the throttled, delayed repaint on the EDT (see scheduleDelayedRepaint). */
+    private final Timer _delayedRepaint = createDelayedRepaintTimer();
 
     // -----------------------------------------------------------------------
     // Rendering parameters
@@ -348,28 +360,30 @@ public class ScatterPlot3D extends Item3D {
         _pointsLock.writeLock().lock();
         try {
             _pendingPoints.clear();
+            _clearRequested = true;
         } finally {
             _pointsLock.writeLock().unlock();
         }
 
         Runnable finishOnEdt = () -> {
-            _committedPoints.clear();
+            applyPendingClear();
             BoundsListener listener = _boundsListener;
             if (listener != null) {
                 listener.boundsChanged(new float[]{ minX, maxX, minY, maxY, minZ, maxZ });
             }
-            _panel3D.softRefresh();
+            if (_panel3D != null) {
+                _panel3D.softRefresh();
+            }
         };
 
-        // _committedPoints is EDT-only (see field doc). Unconditionally
-        // deferring this via invokeLater — even when clear() is itself called
-        // on the EDT — opened a race: a caller that clears and then
-        // immediately re-adds points on the EDT (as loadSurfaceData() does)
-        // could have an intervening draw() drain the fresh points into
-        // _committedPoints before this deferred callback ran, and the stale
-        // clear would then wipe out that brand-new data. Run it inline when
-        // we're already on the EDT; only hop for off-EDT callers, which
-        // can't touch _committedPoints directly.
+        // _committedPoints is EDT-only (see field doc), so a caller on another
+        // thread cannot empty it directly. Instead clear() raises
+        // _clearRequested under the same lock that guards _pendingPoints.
+        // Whichever EDT action runs first -- this callback or a draw()'s
+        // drainPending() -- empties _committedPoints before committing any
+        // point added after the clear, and lowers the flag. Points added after
+        // the clear therefore always survive it, whatever thread called clear()
+        // and however the EDT interleaves. On the EDT we finish inline.
         if (SwingUtilities.isEventDispatchThread()) {
             finishOnEdt.run();
         } else {
@@ -661,15 +675,16 @@ public class ScatterPlot3D extends Item3D {
      * MUST be called on the EDT or GL render thread (whichever owns Panel3D).
      */
     private void drainPending() {
-        // Fast check without locking
-        if (_pendingPoints.isEmpty()) {
-            return;
-        }
-
         List<ScatterPoint> snapshot;
         _pointsLock.writeLock().lock();
         try {
-            if (_pendingPoints.isEmpty()) return;
+            if (_clearRequested) {
+                _committedPoints.clear();
+                _clearRequested = false;
+            }
+            if (_pendingPoints.isEmpty()) {
+                return;
+            }
             snapshot = new ArrayList<>(_pendingPoints);
             _pendingPoints.clear();
         } finally {
@@ -677,6 +692,22 @@ public class ScatterPlot3D extends Item3D {
         }
 
         _committedPoints.addAll(snapshot);
+    }
+
+    /**
+     * Discard the committed points if a {@link #clear} is outstanding.
+     * MUST be called on the EDT.
+     */
+    private void applyPendingClear() {
+        _pointsLock.writeLock().lock();
+        try {
+            if (_clearRequested) {
+                _committedPoints.clear();
+                _clearRequested = false;
+            }
+        } finally {
+            _pointsLock.writeLock().unlock();
+        }
     }
 
     /**
@@ -776,22 +807,26 @@ public class ScatterPlot3D extends Item3D {
     }
 
     /**
-     * Schedule a repaint after {@code delayMs} milliseconds using a daemon
-     * thread so we don't leave abandoned work items if the user disposes
-     * the window.
+     * Schedule a repaint after {@code delayMs} milliseconds.
+     * <p>
+     * One reusable, non-repeating Swing timer serves every delayed repaint, so
+     * no thread is created per throttle window, and its action already runs on
+     * the EDT. Only one delayed repaint is ever outstanding, because callers
+     * hold the {@code _repaintPending} gate.
+     * </p>
      */
     private void scheduleDelayedRepaint(long delayMs) {
-        Thread t = new Thread(() -> {
-            try {
-                Thread.sleep(delayMs);
-            } catch (InterruptedException ignored) {
-                Thread.currentThread().interrupt();
-            }
+        _delayedRepaint.setInitialDelay((int) Math.max(0L, Math.min(delayMs, Integer.MAX_VALUE)));
+        _delayedRepaint.restart();
+    }
+
+    private Timer createDelayedRepaintTimer() {
+        Timer timer = new Timer(0, e -> {
             _lastRepaintScheduledMs = System.currentTimeMillis();
-            SwingUtilities.invokeLater(this::doRepaint);
-        }, "ScatterPlot3D-delayed-repaint");
-        t.setDaemon(true);
-        t.start();
+            doRepaint();
+        });
+        timer.setRepeats(false);
+        return timer;
     }
 
     /** The actual repaint action — always runs on the EDT. */

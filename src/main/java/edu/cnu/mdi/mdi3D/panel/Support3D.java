@@ -730,55 +730,9 @@ public class Support3D {
 			if (lc == null) {
 				lc = fc.darker();
 			}
+			gl.glLineWidth(lineWidth);
 			Support3D.setColor(gl, lc);
-
-			gl.glBegin(GL.GL_LINE_STRIP);
-			gl.glVertex3f(xm, yp, zm);
-			gl.glVertex3f(xm, yp, zp);
-			gl.glVertex3f(xm, ym, zp);
-			gl.glVertex3f(xm, ym, zm);
-			gl.glVertex3f(xm, yp, zm);
-			gl.glEnd();
-
-			gl.glBegin(GL.GL_LINE_STRIP);
-			gl.glVertex3f(xm, ym, zm);
-			gl.glVertex3f(xm, yp, zm);
-			gl.glVertex3f(xp, yp, zm);
-			gl.glVertex3f(xp, ym, zm);
-			gl.glVertex3f(xm, ym, zm);
-			gl.glEnd();
-
-			gl.glBegin(GL.GL_LINE_STRIP);
-			gl.glVertex3f(xm, yp, zm);
-			gl.glVertex3f(xm, yp, zp);
-			gl.glVertex3f(xp, yp, zp);
-			gl.glVertex3f(xp, yp, zm);
-			gl.glVertex3f(xm, yp, zm);
-			gl.glEnd();
-
-			gl.glBegin(GL.GL_LINE_STRIP);
-			gl.glVertex3f(xm, ym, zm);
-			gl.glVertex3f(xm, ym, zp);
-			gl.glVertex3f(xp, ym, zp);
-			gl.glVertex3f(xp, ym, zm);
-			gl.glVertex3f(xm, ym, zm);
-			gl.glEnd();
-
-			gl.glBegin(GL.GL_LINE_STRIP);
-			gl.glVertex3f(xp, yp, zm);
-			gl.glVertex3f(xp, yp, zp);
-			gl.glVertex3f(xp, ym, zp);
-			gl.glVertex3f(xp, ym, zm);
-			gl.glVertex3f(xp, yp, zm);
-			gl.glEnd();
-
-			gl.glBegin(GL.GL_LINE_STRIP);
-			gl.glVertex3f(xm, yp, zm);
-			gl.glVertex3f(xm, yp, zp);
-			gl.glVertex3f(xm, ym, zp);
-			gl.glVertex3f(xm, ym, zm);
-			gl.glVertex3f(xm, yp, zm);
-			gl.glEnd();
+			drawBoxEdges(gl, xm, xp, ym, yp, zm, zp);
 		}
 		gl.glLineWidth(1f);
 	}
@@ -886,25 +840,41 @@ public class Support3D {
 			Color outline = (lc == null) ? fc.darker() : lc;
 			gl.glLineWidth(lineWidth);
 			Support3D.setColor(gl, outline);
-
-			gl.glBegin(GL.GL_LINE_STRIP);
-			gl.glVertex3f(xm, yp, zm);
-			gl.glVertex3f(xm, yp, zp);
-			gl.glVertex3f(xp, yp, zp);
-			gl.glVertex3f(xp, yp, zm);
-			gl.glVertex3f(xm, yp, zm);
-			gl.glEnd();
-
-			gl.glBegin(GL.GL_LINE_STRIP);
-			gl.glVertex3f(xm, ym, zm);
-			gl.glVertex3f(xm, ym, zp);
-			gl.glVertex3f(xp, ym, zp);
-			gl.glVertex3f(xp, ym, zm);
-			gl.glVertex3f(xm, ym, zm);
-			gl.glEnd();
-
+			drawBoxEdges(gl, xm, xp, ym, yp, zm, zp);
 			gl.glLineWidth(1f);
 		}
+	}
+
+	/**
+	 * Draw the 12 edges of an axis-aligned box as line segments, in the current
+	 * color and line width.
+	 *
+	 * @param gl the GL context
+	 * @param xm minimum x
+	 * @param xp maximum x
+	 * @param ym minimum y
+	 * @param yp maximum y
+	 * @param zm minimum z
+	 * @param zp maximum z
+	 */
+	private static void drawBoxEdges(GL2 gl, float xm, float xp, float ym, float yp, float zm, float zp) {
+		gl.glBegin(GL.GL_LINES);
+		// four edges parallel to x
+		gl.glVertex3f(xm, ym, zm); gl.glVertex3f(xp, ym, zm);
+		gl.glVertex3f(xm, yp, zm); gl.glVertex3f(xp, yp, zm);
+		gl.glVertex3f(xm, ym, zp); gl.glVertex3f(xp, ym, zp);
+		gl.glVertex3f(xm, yp, zp); gl.glVertex3f(xp, yp, zp);
+		// four edges parallel to y
+		gl.glVertex3f(xm, ym, zm); gl.glVertex3f(xm, yp, zm);
+		gl.glVertex3f(xp, ym, zm); gl.glVertex3f(xp, yp, zm);
+		gl.glVertex3f(xm, ym, zp); gl.glVertex3f(xm, yp, zp);
+		gl.glVertex3f(xp, ym, zp); gl.glVertex3f(xp, yp, zp);
+		// four edges parallel to z
+		gl.glVertex3f(xm, ym, zm); gl.glVertex3f(xm, ym, zp);
+		gl.glVertex3f(xp, ym, zm); gl.glVertex3f(xp, ym, zp);
+		gl.glVertex3f(xm, yp, zm); gl.glVertex3f(xm, yp, zp);
+		gl.glVertex3f(xp, yp, zm); gl.glVertex3f(xp, yp, zp);
+		gl.glEnd();
 	}
 
 	/**
