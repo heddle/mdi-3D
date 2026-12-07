@@ -39,6 +39,10 @@ public final class KeyAdapter3D {
 		float step = panel3D.getZStep();
 		float ang = factor * DTHETA;
 
+		// deltaX/Y/Z only change the translation, so those branches refresh
+		// explicitly. rotateX/Y/Z already redraw the panel, so the rotation
+		// branches must not refresh again (that would render twice).
+
 		if (keyCode == KeyEvent.VK_L) {
 			panel3D.deltaX(-step);
 			panel3D.refresh();
@@ -59,30 +63,24 @@ public final class KeyAdapter3D {
 			panel3D.refresh();
 		} else if (keyCode == KeyEvent.VK_X) {
 			panel3D.rotateX(ang);
-			panel3D.refresh();
 		} else if (keyCode == KeyEvent.VK_Y) {
 			panel3D.rotateY(ang);
-			panel3D.refresh();
 		} else if (keyCode == KeyEvent.VK_Z) {
 			panel3D.rotateZ(ang);
-			panel3D.refresh();
 		} else if (keyCode == KeyEvent.VK_1) { // x out
 			panel3D.loadIdentityMatrix();
 			panel3D.rotateX(180f);
 			panel3D.rotateY(90f);
-			panel3D.refresh();
 		} else if (keyCode == KeyEvent.VK_2) { // y out3
 			panel3D.loadIdentityMatrix();
 			panel3D.rotateZ(-90f);
 			panel3D.rotateY(-90f);
-			panel3D.refresh();
 		} else if (keyCode == KeyEvent.VK_3) { // z out
 			panel3D.loadIdentityMatrix();
 			panel3D.refresh();
 		} else if (keyCode == KeyEvent.VK_4) { // z in
 			panel3D.loadIdentityMatrix();
 			panel3D.rotateY(180f);
-			panel3D.refresh();
 		}
 
 	}

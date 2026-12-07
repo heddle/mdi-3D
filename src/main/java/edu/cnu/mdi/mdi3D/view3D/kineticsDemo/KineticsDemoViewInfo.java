@@ -17,15 +17,16 @@ public class KineticsDemoViewInfo extends AbstractViewInfo {
 	@Override
 	public String getPurpose() {
 		return """
-				This view simulates a kinetic theory of gases: thousands of hard
-				spheres, confined to a cube, colliding elastically with each other
-				and with the cube's walls. It is a physics simulation, not a
+				This view simulates a kinetic theory of gases: thousands of point
+				particles of an ideal gas, released from one corner of a cube and
+				bouncing elastically off the cube's walls. The particles do not
+				interact with each other. It is a physics simulation, not a
 				decorative animation — the particle positions come from a real
-				elastic-collision model advanced on a dedicated simulation thread.
+				model advanced on a dedicated simulation thread.
 
-				The default configuration runs 50,000 particles at a modest volume
-				fraction and a low initial temperature, so you can watch the system
-				explore its available phase space over time.
+				The default configuration runs 50,000 particles that start packed
+				into a small corner region at a low initial temperature, so you can
+				watch the gas expand to fill the box over time.
 				""";
 	}
 
@@ -45,10 +46,12 @@ public class KineticsDemoViewInfo extends AbstractViewInfo {
 	public String getTechnicalNotes() {
 		return """
 				KineticsModel owns the physics: positions and velocities for every
-				particle, advanced with elastic wall and pairwise collisions. It
-				publishes results through a double-buffered snapshot (front/back
-				coordinate arrays), so the simulation thread can keep writing the
-				next frame while the EDT safely reads the last completed one.
+				particle, advanced with elastic collisions against the walls. It
+				updates double-buffered (front/back) coordinate arrays, but never
+				hands those working arrays to the display. After each step it
+				publishes a separate, immutable snapshot copy, so the simulation
+				thread can keep writing the next frame while the EDT safely reads
+				the last completed one.
 
 				As with every simulation-driven MDI-3D view, the simulation thread
 				never touches the 3D scene directly. KineticsDemoView reads the

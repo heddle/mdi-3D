@@ -80,22 +80,15 @@ public class AizawaModel {
 	private int pointCount;
 
 	/**
-	 * Published coordinate array visible to the EDT.
-	 * This always contains only the active portion of the trail.
+	 * The most recently published state, visible to the EDT.
+	 * <p>
+	 * Published as one immutable record through a single volatile write, so a
+	 * reader always sees a trail, time and head position that belong to the
+	 * same step. (Publishing them as separate volatile fields would let the EDT
+	 * read a trail from one step and a head position from the next.)
+	 * </p>
 	 */
-	private volatile float[] publishedCoords = new float[0];
-
-	/** Last published time. */
-	private volatile float publishedTime;
-
-	/** Last published x. */
-	private volatile float publishedX;
-
-	/** Last published y. */
-	private volatile float publishedY;
-
-	/** Last published z. */
-	private volatile float publishedZ;
+	private volatile AizawaSnapshot published = new AizawaSnapshot(new float[0], 0f, 0f, 0f, 0f);
 
 	/**
 	 * Construct a model using default equations, step size, and history length.
@@ -184,13 +177,15 @@ public class AizawaModel {
 	/**
 	 * Get the most recently published snapshot.
 	 * <p>
-	 * This method is side-effect free and intended for use by the EDT.
+	 * This method is side-effect free and intended for use by the EDT. It
+	 * returns the same immutable record until the next {@link #update()} or
+	 * {@link #reset(double[])} publishes a new one.
 	 * </p>
 	 *
 	 * @return the latest snapshot
 	 */
 	public AizawaSnapshot getSnapshot() {
-		return new AizawaSnapshot(publishedCoords, publishedTime, publishedX, publishedY, publishedZ);
+		return published;
 	}
 
 	/**
@@ -289,10 +284,6 @@ public class AizawaModel {
 		float[] active = new float[3 * pointCount];
 		System.arraycopy(trailBuffer, 0, active, 0, active.length);
 
-		publishedCoords = active;
-		publishedTime = (float) time;
-		publishedX = (float) state[0];
-		publishedY = (float) state[1];
-		publishedZ = (float) state[2];
+		published = new AizawaSnapshot(active, (float) time, (float) state[0], (float) state[1], (float) state[2]);
 	}
 }

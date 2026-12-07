@@ -6,20 +6,24 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * A physics model simulating particles in a 3D box with elastic collisions.
+ * A physics model of an ideal gas: non-interacting particles in a 3D box that
+ * collide elastically with the box's walls.
  * <p>
  * The model maintains an internal mutable state (positions + velocities) and
- * exposes an optimized, UI-friendly {@link SimulationSnapshot} containing only
- * a reference to a packed {@code float[]} coordinate buffer.
+ * exposes a UI-friendly {@link SimulationSnapshot} containing a packed
+ * {@code float[]} copy of the positions.
  * </p>
  *
- * <h2>Double buffering (front/back)</h2>
+ * <h2>Double buffering (front/back) and published snapshots</h2>
  * <ul>
  *   <li>The simulation thread writes new positions into the <em>back</em> buffer.</li>
  *   <li>After the update, buffers are swapped so the <em>front</em> buffer is always
  *       the most recently completed frame.</li>
- *   <li>{@link #getSnapshot()} is <b>side-effect free</b> and simply returns the
- *       current front buffer.</li>
+ *   <li>The working buffers are never handed to the display. Each update then
+ *       publishes an immutable snapshot holding its own copy of the front
+ *       buffer, so a consumer may keep a snapshot while the simulation runs on.</li>
+ *   <li>{@link #getSnapshot()} is <b>side-effect free</b> and returns the most
+ *       recently published snapshot.</li>
  * </ul>
  */
 public class KineticsModel {
@@ -61,7 +65,9 @@ public class KineticsModel {
 	 *
 	 * @param count          number of particles
 	 * @param length         side length of the bounding cube
-	 * @param volumeFraction fraction of the cube to populate initially (e.g. 0.25)
+	 * @param volumeFraction fraction of the side {@code length} defining the
+	 *                       initial corner sub-cube (e.g. 0.25, which fills
+	 *                       0.25<sup>3</sup> = 1/64 of the box's volume)
 	 * @param initialTemp    initial "temperature" (sets RMS speed; sigma = sqrt(T))
 	 */
 	public KineticsModel(int count, float length, float volumeFraction, float initialTemp) {

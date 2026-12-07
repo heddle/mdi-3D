@@ -12,6 +12,49 @@ tag — effectively the whole feature-development arc of this project to date.
 
 ## [Unreleased]
 
+### Fixed
+
+- Removing items with `Panel3D.removeItem()` or `clearItems()` now releases
+  their OpenGL resources on the GL thread. Previously only closing the whole
+  panel did, so the geometry-slice demo leaked three axis text renderers on
+  every slider move.
+- A mouse-drag or X/Y/Z/1/2/4 key rotation no longer renders the frame twice.
+- `Sphere`, `Cylinder` and `PointSet3D` now keep their color in the standard
+  `FILLCOLOR`/`FILLALPHA` properties, so a translucent color actually draws
+  translucent (in the transparent pass) and `setFillColor`/`setFillAlpha`
+  (including `AlphaSlider`) take effect on them.
+- Lit items keep their color's alpha; the material alpha was fixed at 1.0.
+- `Axis3D` no longer throws a `NullPointerException` when built with fewer
+  than two ticks.
+- `AizawaModel` publishes each step as one immutable `AizawaSnapshot`, so the
+  trail and the head marker always come from the same step.
+
+### Changed
+
+- `Axis3D` draws its title and tick labels with `TextRendering3D` in a single
+  text pass, instead of its own `TextRenderer` with one pass per label.
+
+### Documentation
+
+- README and the kinetics demo's info text now describe the model as it is:
+  an ideal gas of non-interacting particles bouncing off the walls, publishing
+  an immutable snapshot copy each step. README Maven coordinates updated to
+  1.0.3 / MDI 1.2.4.
+
+## [1.0.3] - 2026-11-18
+
+### Fixed
+
+- `KineticsModel` publishes an independent, stable snapshot after every
+  update instead of handing the display a reference to its working front
+  buffer (correction from technical review).
+
+### Changed
+
+- Updated the base-framework dependency to MDI 1.2.4.
+- Removed the unused `jackson-databind` dependency.
+- The build uses `maven.compiler.release` 17.
+
 ## [1.0.2] - 2026-09-15
 
 ### Added
@@ -78,8 +121,7 @@ tag — effectively the whole feature-development arc of this project to date.
 
 ### Documentation & Testing
 
-- Complete Javadoc coverage and new unit tests added as part of 1.1.0
-  release prep.
+- Complete Javadoc coverage and new unit tests.
 - A further audit pass: documented `Panel3D.addItem`'s synchronization
   rationale and the `deltaX`/`deltaY`/`deltaZ` vs. `rotateX`/`Y`/`Z`
   auto-refresh asymmetry; added unit tests for `Support3D`'s triangle
@@ -87,6 +129,7 @@ tag — effectively the whole feature-development arc of this project to date.
   lon/lat-to-xyz sphere mapping, and `KineticsModel`'s entropy/
   temperature-scaling behavior.
 
-[Unreleased]: https://github.com/heddle/mdi-3D/compare/v1.0.2...develop
+[Unreleased]: https://github.com/heddle/mdi-3D/compare/v1.0.3...develop
+[1.0.3]: https://github.com/heddle/mdi-3D/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/heddle/mdi-3D/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/heddle/mdi-3D/compare/v1.0.0c...v1.0.1

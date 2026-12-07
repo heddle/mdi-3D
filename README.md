@@ -45,17 +45,17 @@ around, so applications that don't need 3D never pull it in.
 
 ## Using MDI-3D in a Maven project
 
-MDI-3D 1.0.2 is available from Maven Central:
+MDI-3D is available from Maven Central (current release 1.0.3):
 
 ```xml
 <dependency>
   <groupId>io.github.heddle</groupId>
   <artifactId>mdi-3d</artifactId>
-  <version>1.0.2</version>
+  <version>1.0.3</version>
 </dependency>
 ```
 
-The base MDI 1.2.3 framework is pulled in transitively.
+The base MDI 1.2.4 framework is pulled in transitively.
 
 ## Quick start
 
@@ -142,8 +142,9 @@ the base package's utility classes first.
 
 ## Kinetics simulation example
 
-The kinetics demo (`view3D.kineticsDemo`) simulates elastic collisions among
-50,000 particles released from one corner of a box, with entropy tracked in
+The kinetics demo (`view3D.kineticsDemo`) simulates an ideal gas: 50,000
+non-interacting particles released from one corner of a box, bouncing
+elastically off its walls, with entropy tracked in
 real time in a synchronized 2D strip chart (`EntropyPlotPanel`). Below: the
 low-entropy initial state (left) and the equilibrated final state (right).
 

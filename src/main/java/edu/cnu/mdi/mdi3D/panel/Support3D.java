@@ -477,7 +477,11 @@ public class Support3D {
 		gl.glPopMatrix();
 
 		float[] matAmbient   = { 0.2f, 0.2f, 0.2f, 1.0f };
-		float[] matDiffuse   = { color.getRed() / 255f, color.getGreen() / 255f, color.getBlue() / 255f, 1.0f };
+		// With lighting enabled, OpenGL takes a vertex's alpha from the diffuse
+		// material rather than from glColor, so the color's own alpha must go
+		// here or a translucent lit item would draw fully opaque.
+		float[] matDiffuse   = { color.getRed() / 255f, color.getGreen() / 255f, color.getBlue() / 255f,
+				color.getAlpha() / 255f };
 		float[] matSpecular  = { 1.0f, 1.0f, 1.0f, 1.0f };
 		float[] matShininess = { 50.0f };
 

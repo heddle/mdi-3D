@@ -6,15 +6,15 @@ import java.awt.FontMetrics;
 
 import com.jogamp.opengl.GL2;
 import com.jogamp.opengl.GLAutoDrawable;
-import com.jogamp.opengl.util.awt.TextRenderer;
 
 import edu.cnu.mdi.format.DoubleFormat;
 import edu.cnu.mdi.mdi3D.panel.Panel3D;
+import edu.cnu.mdi.mdi3D.panel.TextRendering3D;
 
 /**
  * A single Cartesian axis: a {@link Line3D} from {@code vmin} to {@code vmax}
  * along one of the {@link AxisType} directions, with major tick marks (added
- * as {@link Line3D} children) and a lazily-created {@link TextRenderer} for
+ * as {@link Line3D} children) and a lazily-created {@link TextRendering3D} for
  * the axis label and per-tick value labels.
  */
 public class Axis3D extends Line3D {
@@ -46,8 +46,8 @@ public class Axis3D extends Line3D {
 		X_AXIS, Y_AXIS, Z_AXIS
 	}
 
-	/** text renderer */
-	private TextRenderer _renderer;
+	/** label text renderer, created lazily on the GL thread */
+	private TextRendering3D _text;
 
 	// if null will use default
 	private final String _label;
@@ -164,12 +164,12 @@ public class Axis3D extends Line3D {
 		}
 	}
 
-	/** Releases the lazily-created tick-label {@link TextRenderer} and its GPU texture atlas. */
+	/** Releases the lazily-created label {@link TextRendering3D} and its GPU texture atlas. */
 	@Override
 	protected void dispose(GLAutoDrawable drawable) {
-		if (_renderer != null) {
-			_renderer.dispose();
-			_renderer = null;
+		if (_text != null) {
+			_text.dispose();
+			_text = null;
 		}
 	}
 
@@ -179,11 +179,6 @@ public class Axis3D extends Line3D {
 		GL2 gl = drawable.getGL().getGL2();
 
 		// now the text
-
-		if (_renderer == null) {
-			_renderer = new TextRenderer(getFont());
-		}
-
 		String s = _label;
 
 		if (s == null) {
@@ -200,43 +195,45 @@ public class Axis3D extends Line3D {
 			}
 		}
 
+		if (_text == null) {
+			_text = new TextRendering3D(getFont());
+		}
+
+		// Plain text in the item's text color: no shadow or outline, and no
+		// viewport clipping, which matches how axis labels have always looked.
+		TextRendering3D.Style style = new TextRendering3D.Style(getTextColor(), null, 1, false, false);
+
+		// Labels sit 4 pixels right of, and one line plus 4 pixels below, the
+		// projected anchor point.
 		FontMetrics fm = _panel3D.getFontMetrics(getFont());
-		float winPos[] = new float[3];
+		int dx = 4;
+		int dy = -(fm.getHeight() + 4);
 
 		float extend[] = new float[3];
-
 		double extLen = Math.abs(Math.max(getX1(), Math.max(getY1(), getZ1()))) / 10;
 		extendedPoint(1, (float) extLen, extend);
 
-		_panel3D.project(gl, extend[0], extend[1], extend[2], winPos);
-		// _panel3D.project(gl, getX1(), getY1(), getZ1(), winPos);
-		int x = (int) winPos[0] + 4;
-		int y = (int) winPos[1] - (fm.getHeight() + 4);
+		// One text pass for the title and every tick label. drawWorld captures
+		// the 3D matrices on its first call, before the pass switches to screen
+		// space, so all labels are projected with the scene's transform.
+		_text.begin(drawable);
+		try {
+			_text.drawWorld(_panel3D, gl, s, extend[0], extend[1], extend[2], dx, dy, TextRendering3D.Anchor.LEFT,
+					style);
 
-		_renderer.beginRendering(drawable.getSurfaceWidth(), drawable.getSurfaceHeight());
-		_renderer.setColor(getTextColor());
-		_renderer.draw(s, x, y);
-		_renderer.endRendering();
-
-		// axis values
-		if (_numDec >= 0) {
-			for (int i = 0; i < _numTick; i++) {
-
-				if (_lines1[i] != null) {
-					s = DoubleFormat.doubleFormat(_vals[i] + _offset, _numDec);
-					_panel3D.project(gl, _lines1[i].getX1(), _lines1[i].getY1(), _lines1[i].getZ1(), winPos);
-					x = (int) winPos[0] + 4;
-					y = (int) winPos[1] - (fm.getHeight() + 4);
-
-					_renderer.beginRendering(drawable.getSurfaceWidth(), drawable.getSurfaceHeight());
-					_renderer.setColor(getTextColor());
-					_renderer.draw(s, x, y);
-					_renderer.endRendering();
+			// axis values (_lines1 is null when the axis has fewer than two ticks)
+			if (_numDec >= 0 && _lines1 != null) {
+				for (int i = 0; i < _numTick; i++) {
+					if (_lines1[i] != null) {
+						String v = DoubleFormat.doubleFormat(_vals[i] + _offset, _numDec);
+						_text.drawWorld(_panel3D, gl, v, _lines1[i].getX1(), _lines1[i].getY1(), _lines1[i].getZ1(),
+								dx, dy, TextRendering3D.Anchor.LEFT, style);
+					}
 				}
 			}
-
+		} finally {
+			_text.end();
 		}
-
 	}
 
 	private static float[] getEndpoints(AxisType type, float vmin, float vmax) {

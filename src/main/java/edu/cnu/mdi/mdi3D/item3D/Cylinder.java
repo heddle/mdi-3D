@@ -21,7 +21,6 @@ public class Cylinder extends Item3D {
 	private float _x2;
 	private float _y2;
 	private float _z2;
-	private Color _color;
 
 	private boolean _extend;
 	private float _extensionFactor = 2;
@@ -52,7 +51,12 @@ public class Cylinder extends Item3D {
 		_x2 = x2;
 		_y2 = y2;
 		_z2 = z2;
-		_color = color;
+		// Store the color as the standard FILLCOLOR/FILLALPHA properties so
+		// its alpha decides the render pass (see Panel3D) and so that
+		// setFillColor/setFillAlpha (e.g. from AlphaSlider) take effect.
+		if (color != null) {
+			setFillColor(color);
+		}
 	}
 
 	/**
@@ -127,16 +131,16 @@ public class Cylinder extends Item3D {
 			float z1 = _z1 - sm1 * dz;
 			float z2 = _z1 + _extensionFactor * dz;
 			if (_lighted) {
-				Support3D.drawShadedTube(drawable, x1, y1, z1, x2, y2, z2, _radius, _color, true);
+				Support3D.drawShadedTube(drawable, x1, y1, z1, x2, y2, z2, _radius, getFillColor(), true);
 			} else {
-				Support3D.drawTube(drawable, x1, y1, z1, x2, y2, z2, _radius, _color);
+				Support3D.drawTube(drawable, x1, y1, z1, x2, y2, z2, _radius, getFillColor());
 			}
 
 		} else {
 			if (_lighted) {
-				Support3D.drawShadedTube(drawable, _x1, _y1, _z1, _x2, _y2, _z2, _radius, _color, true);
+				Support3D.drawShadedTube(drawable, _x1, _y1, _z1, _x2, _y2, _z2, _radius, getFillColor(), true);
 			} else {
-				Support3D.drawTube(drawable, _x1, _y1, _z1, _x2, _y2, _z2, _radius, _color);
+				Support3D.drawTube(drawable, _x1, _y1, _z1, _x2, _y2, _z2, _radius, getFillColor());
 			}
 		}
 	}

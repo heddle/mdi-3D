@@ -16,8 +16,6 @@ public class PointSet3D extends Item3D {
 	// the points as [x1, y1, z1, ..., xn, yn, zn]
 	private float _coords[];
 
-	// the point color
-	private Color _color;
 
 	// the point size
 	private float _pointSize;
@@ -37,14 +35,19 @@ public class PointSet3D extends Item3D {
 	public PointSet3D(Panel3D panel3D, float[] coords, Color color, float pointSize, boolean circular) {
 		super(panel3D);
 		_coords = coords;
-		_color = color;
+		// Store the color as the standard FILLCOLOR/FILLALPHA properties so
+		// its alpha decides the render pass (see Panel3D) and so that
+		// setFillColor/setFillAlpha (e.g. from AlphaSlider) take effect.
+		if (color != null) {
+			setFillColor(color);
+		}
 		_pointSize = pointSize;
 		_circular = circular;
 	}
 
 	@Override
 	public void draw(GLAutoDrawable drawable) {
-		Support3D.drawPoints(drawable, _coords, _color, _pointSize, _circular);
+		Support3D.drawPoints(drawable, _coords, getFillColor(), _pointSize, _circular);
 	}
 
 	/**
@@ -59,10 +62,14 @@ public class PointSet3D extends Item3D {
 	/**
 	 * Compute the centroid (mean position) of the points.
 	 *
-	 * @return the centroid as [x, y, z]
+	 * @return the centroid as [x, y, z], or the origin when there are no points
 	 */
 	public float[] getCentroid() {
-		int n = _coords.length / 3;
+		int n = (_coords == null) ? 0 : _coords.length / 3;
+		if (n == 0) {
+			// Nothing to average yet (e.g. a set whose coordinates arrive later).
+			return new float[] { 0f, 0f, 0f };
+		}
 		float cx = 0;
 		float cy = 0;
 		float cz = 0;

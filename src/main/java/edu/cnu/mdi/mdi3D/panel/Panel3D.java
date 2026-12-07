@@ -911,21 +911,78 @@ public class Panel3D extends JPanel implements GLEventListener {
 	/**
 	 * Remove an item from the panel and refresh the display.
 	 *
+	 * <p>
+	 * The removed item (and its children) are given a chance to release any
+	 * OpenGL resources they hold, such as a lazily created text renderer. That
+	 * release runs on the GL thread with a current context; see
+	 * {@link #disposeRemovedItems(java.util.List)}.
+	 * </p>
+	 *
 	 * @param item item to remove; ignored when {@code null}
 	 */
 	public void removeItem(Item3D item) {
 		if (item != null) {
-			_itemList.remove(item);
+			if (_itemList.remove(item)) {
+				disposeRemovedItems(java.util.List.of(item));
+			}
 			refresh();
 		}
 	}
 
 	/**
 	 * Remove all items from the panel and refresh the display.
+	 *
+	 * <p>
+	 * As with {@link #removeItem(Item3D)}, the removed items release their
+	 * OpenGL resources on the GL thread.
+	 * </p>
 	 */
 	public void clearItems() {
-		_itemList.clear();
+		final java.util.List<Item3D> removed;
+		synchronized (_itemList) {
+			removed = new java.util.ArrayList<>(_itemList);
+			_itemList.clear();
+		}
+		disposeRemovedItems(removed);
 		refresh();
+	}
+
+	/**
+	 * Release the OpenGL resources of items that have just left the scene.
+	 *
+	 * <p>
+	 * GL objects can only be deleted while their context is current, so the
+	 * disposal is queued onto the GL thread with {@link GLJPanel#invoke}.
+	 * Without this, every removed item that owned a resource (for example the
+	 * texture atlas of an axis label renderer) would leak it until the whole
+	 * panel was disposed. If the panel has never been realized, nothing has
+	 * been allocated yet and there is nothing to release.
+	 * </p>
+	 *
+	 * <p>
+	 * Disposal is reversible: resource-owning items recreate their resources
+	 * lazily, so an item that is removed and later added again still draws.
+	 * </p>
+	 *
+	 * @param removed items that are no longer in the item list
+	 */
+	private void disposeRemovedItems(java.util.List<Item3D> removed) {
+		if (gljpanel == null || removed.isEmpty()) {
+			return;
+		}
+		gljpanel.invoke(false, drawable -> {
+			for (Item3D item : removed) {
+				if (item == null) {
+					continue;
+				}
+				try {
+					item.disposeItem(drawable);
+				} catch (RuntimeException e) {
+					e.printStackTrace();
+				}
+			}
+			return true;
+		});
 	}
 
 	/**

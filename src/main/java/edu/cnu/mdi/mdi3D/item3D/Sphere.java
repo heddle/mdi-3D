@@ -19,7 +19,6 @@ public class Sphere extends Item3D {
 	private float _x;
 	private float _y;
 	private float _z;
-	private Color _color;
 	private int _slices = 32; // Default resolution
 	private int _stacks = 24; // Default resolution
 	private float[] _theta; // Polar angles [0, π]
@@ -41,7 +40,12 @@ public class Sphere extends Item3D {
 		super(panel3D);
 		setCenter(x, y, z);
 		_radius = radius;
-		_color = color;
+		// Store the color as the standard FILLCOLOR/FILLALPHA properties so
+		// its alpha decides the render pass (see Panel3D) and so that
+		// setFillColor/setFillAlpha (e.g. from AlphaSlider) take effect.
+		if (color != null) {
+			setFillColor(color);
+		}
 	}
 
 	/**
@@ -117,9 +121,9 @@ public class Sphere extends Item3D {
 	@Override
 	public void draw(GLAutoDrawable drawable) {
 		if (_lighted) {
-			Support3D.solidShadedSphere(drawable, _x, _y, _z, _radius, _slices, _stacks, _color, true);
+			Support3D.solidShadedSphere(drawable, _x, _y, _z, _radius, _slices, _stacks, getFillColor(), true);
 		} else {
-			Support3D.solidSphere(drawable, _x, _y, _z, _radius, _slices, _stacks, _color);
+			Support3D.solidSphere(drawable, _x, _y, _z, _radius, _slices, _stacks, getFillColor());
 		}
 
 		if (_theta != null || _phi != null) {

@@ -2,6 +2,7 @@ package edu.cnu.mdi.mdi3D.view3D.aizawaDemo;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -113,5 +114,36 @@ class AizawaModelTest {
 
 		assertEquals(AizawaEquations.defaultInitialState()[0], model.getStateCopy()[0], DELTA,
 				"mutating a returned copy must not affect the model's internal state");
+	}
+
+	@Test
+	void snapshotHeadMatchesTheLastTrailPoint() {
+		AizawaModel model = new AizawaModel(new AizawaEquations(), AizawaEquations.defaultInitialState(), 0.01, 8,
+				0, 4);
+		for (int i = 0; i < 5; i++) {
+			model.update();
+		}
+
+		AizawaSnapshot snap = model.getSnapshot();
+		float[] c = snap.coords();
+		int last = c.length - 3;
+
+		// The trail and the head marker must come from the same published step.
+		assertEquals(c[last], snap.x());
+		assertEquals(c[last + 1], snap.y());
+		assertEquals(c[last + 2], snap.z());
+		assertEquals((float) model.getTime(), snap.time());
+	}
+
+	@Test
+	void snapshotIsStableBetweenUpdates() {
+		AizawaModel model = new AizawaModel();
+		AizawaSnapshot first = model.getSnapshot();
+
+		assertSame(first, model.getSnapshot());
+
+		model.update();
+		assertTrue(model.getSnapshot() != first);
+		assertEquals(3, first.coords().length, "an earlier snapshot must not change after publication");
 	}
 }

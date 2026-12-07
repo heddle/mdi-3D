@@ -76,14 +76,13 @@ public class MouseAdapter3D implements MouseListener, MouseMotionListener, Mouse
 
 		if (axis.length() > 0.0001f) {
 			axis.normalize();
+			// rotate() redraws the panel itself, so no separate refresh is
+			// needed (a second one would render every drag event twice).
 			_panel3D.rotate(axis, angle);
 		}
 
 		prevMouseX = x;
 		prevMouseY = y;
-
-		_panel3D.refresh();
-
 	}
 
 	/**
