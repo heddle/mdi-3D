@@ -12,6 +12,16 @@ tag — effectively the whole feature-development arc of this project to date.
 
 ## [Unreleased]
 
+### Fixed
+
+- Creating the first `Panel3D` on the event dispatch thread can no longer
+  freeze a macOS application. JOGL's startup waits for the system's main
+  thread, which may itself be waiting for Swing (for example to answer an
+  accessibility query). `Panel3D` now starts JOGL on another thread and keeps
+  handling events meanwhile, as a modal dialog does. Applications no longer
+  need to call `GLProfile.initSingleton()` in the background first, though
+  doing so still works.
+
 ## [1.0.4] - 2026-12-07
 
 ### Fixed

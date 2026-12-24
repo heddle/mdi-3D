@@ -209,6 +209,7 @@ public class Panel3D extends JPanel implements GLEventListener {
 		// reinitGLContext), so this is the only place that needed to change.
 		GLJPanel panel;
 		Throwable initError;
+		GLStartup.ensureStarted();
 		try {
 			GLProfile profile;
 			if (GLProfile.isAvailable(GLProfile.GL2)) {
