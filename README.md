@@ -55,7 +55,7 @@ MDI-3D is available from Maven Central (current release 1.0.4):
 </dependency>
 ```
 
-The base MDI 1.2.4 framework is pulled in transitively.
+The base MDI 1.3.0 framework is pulled in transitively.
 
 ## Quick start
 

@@ -12,6 +12,12 @@ tag — effectively the whole feature-development arc of this project to date.
 
 ## [Unreleased]
 
+### Changed
+
+- Updated the base-framework dependency to MDI 1.3.0, which adds "Save Image…"
+  to the popup menu of 2D views and fixes the shared information dialog showing
+  another view's page.
+
 ### Fixed
 
 - Creating the first `Panel3D` on the event dispatch thread can no longer
