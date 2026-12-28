@@ -11,8 +11,10 @@ around, so applications that don't need 3D never pull it in.
   3D scene: a list of drawable `Item3D` objects, an arcball camera (quaternion orientation, pan,
   zoom), and a two-pass opaque/transparent render loop.
 - **`Item3D`** and its subclasses (`Sphere`, `Cube`, `Cylinder`, `Quad3D`, `Line3D`, `PolyLine3D`,
-  `Triangle3D`, `Axes3D`, `Trajectory3D`, `ScatterPlot3D`, `LabelSet3D`, ...) — the drawable
-  primitives placed on a `Panel3D`.
+  `Triangle3D`, `Axes3D`, `Trajectory3D`, `ScatterPlot3D`, `Surface3D`, `LabelSet3D`, ...) — the
+  drawable primitives placed on a `Panel3D`.
+- **`IsoSurface`** — finds the surface on which a quantity known on a grid has a given value, as a
+  mesh for `Surface3D` to draw.
 - **`Support3D`** — a stateless library of lower-level OpenGL drawing routines (strokes, solids,
   tubes, spherical geometry) that item classes are built on, including optional Phong-style
   lighting for spheres, boxes, cylinders, and flat panels.
@@ -55,7 +57,7 @@ MDI-3D is available from Maven Central (current release 1.0.5):
 </dependency>
 ```
 
-The base MDI 1.3.0 framework is pulled in transitively.
+The base MDI 1.4.1 framework is pulled in transitively.
 
 ## Quick start
 

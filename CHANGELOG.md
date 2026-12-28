@@ -19,6 +19,11 @@ tag — effectively the whole feature-development arc of this project to date.
 - `Surface3D` draws such a mesh as a smooth, lit surface. The mesh can change
   every frame, and a plane can cut the surface open to show what is inside.
 
+### Changed
+
+- Updated the base-framework dependency to MDI 1.4.1, in which 2D plots can find
+  a clear place for the legend and extra text by themselves.
+
 ## [1.0.5] - 2026-12-25
 
 ### Changed
