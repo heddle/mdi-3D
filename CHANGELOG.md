@@ -12,6 +12,13 @@ tag — effectively the whole feature-development arc of this project to date.
 
 ## [Unreleased]
 
+### Added
+
+- `IsoSurface` finds the surface on which a quantity known on a grid has a given
+  value, as a mesh of triangles with smooth normals and a color at each vertex.
+- `Surface3D` draws such a mesh as a smooth, lit surface. The mesh can change
+  every frame, and a plane can cut the surface open to show what is inside.
+
 ## [1.0.5] - 2026-12-25
 
 ### Changed
