@@ -12,6 +12,8 @@ tag — effectively the whole feature-development arc of this project to date.
 
 ## [Unreleased]
 
+## [1.0.6] - 2026-12-28
+
 ### Added
 
 - `IsoSurface` finds the surface on which a quantity known on a grid has a given
@@ -176,7 +178,8 @@ tag — effectively the whole feature-development arc of this project to date.
   lon/lat-to-xyz sphere mapping, and `KineticsModel`'s entropy/
   temperature-scaling behavior.
 
-[Unreleased]: https://github.com/heddle/mdi-3D/compare/v1.0.5...develop
+[Unreleased]: https://github.com/heddle/mdi-3D/compare/v1.0.6...develop
+[1.0.6]: https://github.com/heddle/mdi-3D/compare/v1.0.5...v1.0.6
 [1.0.5]: https://github.com/heddle/mdi-3D/compare/v1.0.4...v1.0.5
 [1.0.4]: https://github.com/heddle/mdi-3D/compare/v1.0.3...v1.0.4
 [1.0.3]: https://github.com/heddle/mdi-3D/compare/v1.0.2...v1.0.3

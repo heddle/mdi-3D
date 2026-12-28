@@ -47,13 +47,13 @@ around, so applications that don't need 3D never pull it in.
 
 ## Using MDI-3D in a Maven project
 
-MDI-3D is available from Maven Central (current release 1.0.5):
+MDI-3D is available from Maven Central (current release 1.0.6):
 
 ```xml
 <dependency>
   <groupId>io.github.heddle</groupId>
   <artifactId>mdi-3d</artifactId>
-  <version>1.0.5</version>
+  <version>1.0.6</version>
 </dependency>
 ```
 
